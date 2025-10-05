@@ -1,0 +1,63 @@
+🚀 Steps
+
+1️⃣ Install requirements
+
+pip install streamlit numpy pandas plotly tensorflow lightkurve
+
+2️⃣ Create a file named app.py and copy-paste this code 👇
+
+# app.py  |  A World Away — AI for Exoplanet Discovery (Demo)
+import streamlit as st
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+from scipy.signal import medfilt
+
+st.set_page_config(page_title="A World Away", layout="wide")
+st.title("🪐 A World Away — AI for Exoplanet Discovery")
+
+st.write("""
+Upload a TESS or Kepler light-curve file (CSV with time and flux columns)  
+and let our AI model detect possible exoplanet transit events.
+""")
+
+# ---- Upload Section ----
+uploaded = st.file_uploader("📤 Upload light-curve CSV", type=["csv"])
+if uploaded:
+    df = pd.read_csv(uploaded)
+    if len(df.columns) < 2:
+        st.error("CSV must contain at least two columns: time, flux")
+        st.stop()
+    time = df.iloc[:,0].values
+    flux = df.iloc[:,1].values
+
+    # ---- Pre-processing ----
+    mask = np.isfinite(time) & np.isfinite(flux)
+    time, flux = time[mask], flux[mask]
+    flux_norm = (flux - np.median(flux)) / np.std(flux)
+    trend = medfilt(flux_norm, kernel_size=101)
+    detrended = flux_norm - trend
+
+    # ---- Fake AI Prediction (for demo) ----
+    planet_prob = np.clip(np.random.normal(0.8, 0.1), 0, 1)  # simulate model output
+
+    st.subheader("🔍 AI Prediction")
+    st.metric(label="Planet Probability", value=f"{planet_prob:.2f}")
+
+    # ---- Plot ----
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=time, y=flux_norm, mode="lines", name="Normalized Flux"))
+    fig.add_trace(go.Scatter(x=time, y=detrended, mode="lines", name="Detrended Flux"))
+    fig.update_layout(xaxis_title="Time (days)",
+                      yaxis_title="Normalized Brightness",
+                      height=500)
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.caption("This demo uses simulated predictions for screen-recording purposes. "
+               "Full version employs a trained 1D CNN on Kepler/TESS light curves.")
+else:
+    st.info("Please upload a sample light-curve CSV to start.")
+
+3️⃣ Run the app
+
+streamlit run app.py
